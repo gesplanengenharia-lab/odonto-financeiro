@@ -26,11 +26,12 @@ export type Database = {
           reconciliation_date: string
           statement_balance: number
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           created_at?: string
           created_by?: string | null
-          difference?: number | null
+          difference?: never
           expected_balance: number
           id?: string
           notes?: string | null
@@ -41,7 +42,7 @@ export type Database = {
           account_id?: string
           created_at?: string
           created_by?: string | null
-          difference?: number | null
+          difference?: never
           expected_balance?: number
           id?: string
           notes?: string | null
@@ -69,6 +70,7 @@ export type Database = {
           id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           credit_days?: number
           credit_fee_1x?: number
@@ -99,6 +101,7 @@ export type Database = {
           name: string
           nature: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -115,6 +118,43 @@ export type Database = {
         }
         Relationships: []
       }
+      clinic_monthly_goals: {
+        Row: {
+          break_even: number
+          id: string
+          mega_target: number
+          month: string
+          super_target: number
+          target: number
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          break_even: number
+          id?: string
+          mega_target: number
+          month: string
+          super_target: number
+          target: number
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          break_even?: number
+          id?: string
+          mega_target?: number
+          month?: string
+          super_target?: number
+          target?: number
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       financial_accounts: {
         Row: {
           active: boolean
@@ -127,6 +167,7 @@ export type Database = {
           opening_balance: number
           opening_date: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -163,6 +204,7 @@ export type Database = {
           record_id: string
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
@@ -192,6 +234,7 @@ export type Database = {
           installed_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           installed_at?: string
           version: number
@@ -202,6 +245,34 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_sheet_rows: {
+        Row: {
+          file_name: string
+          imported_at: string
+          imported_by: string | null
+          payload_hash: string
+          source_key: string
+          transaction_ids: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          file_name: string
+          imported_at?: string
+          imported_by?: string | null
+          payload_hash: string
+          source_key: string
+          transaction_ids: string[]
+        }
+        Update: {
+          file_name?: string
+          imported_at?: string
+          imported_by?: string | null
+          payload_hash?: string
+          source_key?: string
+          transaction_ids?: string[]
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -209,6 +280,7 @@ export type Database = {
           full_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -250,6 +322,7 @@ export type Database = {
           reconciled_by: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           auto_settle?: boolean
           category_id?: string | null
@@ -334,6 +407,7 @@ export type Database = {
           voided_at: string | null
           voided_by: string | null
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -386,6 +460,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           allowed_modules?: string[]
           id?: string
@@ -405,10 +480,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      auto_settle_due_entries: { Args: never; Returns: number }
+      auto_settle_due_entries: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       can_use_module: {
         Args: { _module: string; _user_id: string }
         Returns: boolean
+      }
+      finance_accounts_page: {
+        Args: {
+          _filters?: Json
+          _page?: number
+          _search?: string
+          _today?: string
+        }
+        Returns: Json
       }
       financial_account_balance: {
         Args: { _account_id: string; _as_of: string; _confirmed_only?: boolean }
@@ -420,6 +507,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      import_monthly_sheet: {
+        Args: { _dry_run?: boolean; _entries: Json; _file_name: string }
+        Returns: Json
       }
       is_team_member: { Args: { _user_id: string }; Returns: boolean }
       set_transaction_reconciliation: {
