@@ -729,6 +729,46 @@ export function monthBilling(txns: Txn[], month: string) {
   return { total, received, pending: round2(total - received), count: rows.length, byMethod };
 }
 
+/** External monthly billing control. It never feeds cash, receivables, DRE or goals. */
+export function validateInformedRevenue(value: number) {
+  if (!Number.isFinite(value) || value < 0 || value > 999999999)
+    throw new Error("Informe um faturamento entre R$ 0,00 e R$ 999.999.999,00.");
+  return round2(value);
+}
+
+/** Blank means absent; an explicit zero remains a valid informed amount. */
+export function parseInformedRevenue(text: string): number | null {
+  const value = text.trim();
+  if (!value) return null;
+  if (!/^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/.test(value)) return null;
+  const amount = Number(value.replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(amount) && amount <= 999999999 ? round2(amount) : null;
+}
+
+/** Signed difference: informed minus detailed. Positive means detail is missing;
+ * negative means the detailed sales exceed the external control. */
+export function revenueReconciliation(
+  informedRevenue: number | null | undefined,
+  detailedRevenue: number,
+) {
+  const detailed = validateInformedRevenue(detailedRevenue);
+  if (informedRevenue === null || informedRevenue === undefined)
+    return { status: "not_informed" as const, informed: null, detailed, difference: null };
+  const informed = validateInformedRevenue(informedRevenue);
+  const difference = round2(informed - detailed);
+  return {
+    status:
+      difference > 0
+        ? ("missing_detail" as const)
+        : difference < 0
+          ? ("system_excess" as const)
+          : ("matched" as const),
+    informed,
+    detailed,
+    difference,
+  };
+}
+
 export const LIQUID_METHODS: PaymentMethod[] = ["dinheiro", "pix", "debito"];
 
 /** Boleto agenda follows due dates; actual receipts follow payment dates. */

@@ -40,6 +40,7 @@ vi.mock("@/lib/queries", () => ({
   categoriesQuery: () => ({ kind: "categories" }),
 }));
 vi.mock("@/components/finance/LaunchDialog", () => ({ LaunchDialog: () => null }));
+vi.mock("@/components/finance/RevenueControl", () => ({ RevenueControl: () => null }));
 vi.mock("recharts", () => ({
   ResponsiveContainer: () => null,
   Bar: () => null,

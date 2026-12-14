@@ -245,6 +245,40 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_revenue_controls: {
+        Row: {
+          created_at: string
+          id: string
+          informed_revenue: number
+          month: string
+          notes: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          informed_revenue: number
+          month: string
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          informed_revenue?: number
+          month?: string
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       monthly_sheet_rows: {
         Row: {
           file_name: string

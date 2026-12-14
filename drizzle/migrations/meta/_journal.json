@@ -50,6 +50,13 @@
       "when": 1793926513803,
       "tag": "0006_treasury_atomic_balances",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797260616540,
+      "tag": "0007_monthly_revenue_controls",
+      "breakpoints": true
     }
   ]
 }

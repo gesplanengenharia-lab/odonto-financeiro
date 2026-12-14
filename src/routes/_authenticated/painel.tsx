@@ -6,6 +6,7 @@ import { pageHead } from "@/lib/head";
 import { formatBRL, formatDate, formatMonth, monthKey, todayISO } from "@/lib/finance";
 import { overviewQuery } from "@/lib/performance-queries";
 import { AlertsPanel, CompositionPanel, KpiStrip } from "@/components/finance/PainelResumo";
+import { RevenueControl } from "@/components/finance/RevenueControl";
 import { MonthPicker, PeriodTag } from "@/components/finance/ui";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -95,6 +96,8 @@ function Painel() {
             margin={snapshot.margin}
             comparison={snapshot.comparison}
           />
+
+          <RevenueControl month={month} detailedRevenue={snapshot.billing.total} />
 
           {!snapshot.comparison.future && (
             <p className="text-xs text-muted-foreground" aria-label="Período da comparação">

@@ -9,6 +9,8 @@ import {
   cardReceivables,
   transactionDetails,
   monthBilling,
+  parseInformedRevenue,
+  revenueReconciliation,
   cashPixMonth,
   boletoReceivables,
   defaultedReceivables,
@@ -1401,5 +1403,62 @@ describe("despesas recorrentes no plano de lançamento", () => {
     expect(() => buildLaunchPlan({ ...input, repeat_months: 25 }, settings, () => "grupo")).toThrow(
       "24 meses",
     );
+  });
+});
+
+describe("conferência do faturamento informado", () => {
+  it("não inventa divergência quando o mês não tem controle", () => {
+    expect(revenueReconciliation(null, 0)).toEqual({
+      status: "not_informed",
+      informed: null,
+      detailed: 0,
+      difference: null,
+    });
+    expect(revenueReconciliation(undefined, 100).difference).toBeNull();
+  });
+
+  it("aceita zero explícito e distingue totais coincidentes", () => {
+    expect(revenueReconciliation(0, 0).status).toBe("matched");
+    expect(revenueReconciliation(0, 100)).toMatchObject({
+      status: "system_excess",
+      difference: -100,
+    });
+  });
+
+  it("usa informado menos detalhado para a diferença positiva", () => {
+    expect(revenueReconciliation(235014.31, 0)).toEqual({
+      status: "missing_detail",
+      informed: 235014.31,
+      detailed: 0,
+      difference: 235014.31,
+    });
+    expect(revenueReconciliation(1000, 400)).toMatchObject({
+      status: "missing_detail",
+      difference: 600,
+    });
+  });
+
+  it("informa excesso do sistema com diferença negativa, sem faltante negativo", () => {
+    expect(revenueReconciliation(900, 1000)).toEqual({
+      status: "system_excess",
+      informed: 900,
+      detailed: 1000,
+      difference: -100,
+    });
+  });
+
+  it("reconhece totais iguais sem afirmar conciliação item a item", () => {
+    expect(revenueReconciliation(235014.31, 235014.31)).toMatchObject({
+      status: "matched",
+      difference: 0,
+    });
+  });
+
+  it("valida valor ausente, formato e zero explícito na digitação", () => {
+    expect(parseInformedRevenue("")).toBeNull();
+    expect(parseInformedRevenue("abc")).toBeNull();
+    expect(parseInformedRevenue("-1,00")).toBeNull();
+    expect(parseInformedRevenue("0,00")).toBe(0);
+    expect(parseInformedRevenue("235.014,31")).toBe(235014.31);
   });
 });
