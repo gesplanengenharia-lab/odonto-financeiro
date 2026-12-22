@@ -1475,3 +1475,71 @@ export function clinicGoalsProgress(
     ).length,
   };
 }
+
+/** Read-only intelligence: a due date alone NEVER becomes a cash receipt. */
+export function financialIntelligence(input: Txn[], month: string, today = todayISO()) {
+  const unique = new Map<string, Txn>();
+  for (const row of input) if (!unique.has(row.id)) unique.set(row.id, row);
+  const rows = [...unique.values()];
+  const { start, end } = monthRange(month);
+  const cutoff = end < today ? end : today;
+  const within = (date: string | null, from = start, until = end) => !!date && date >= from && date <= until;
+  const sum = (list: Txn[], gross = false) => list.reduce((s, t) => s + Math.round((gross || t.kind === "saida" ? t.gross_amount : t.net_amount) * 100), 0) / 100;
+  const sales = rows.filter(t => t.kind === "entrada" && within(t.competence_date));
+  const received = rows.filter(t => t.kind === "entrada" && t.status === "pago" && within(t.paid_date) && t.paid_date! <= today);
+  const expenses = rows.filter(t => t.kind === "saida" && t.status === "pago" && within(t.paid_date) && t.paid_date! <= today);
+  const open = rows.filter(t => t.kind === "entrada" && t.status === "pendente");
+  const overdue = open.filter(t => t.due_date < cutoff);
+  const scheduled = rows.filter(t => t.kind === "entrada" && within(t.due_date));
+  const missingDates = rows.filter(t => t.status === "pago" && !t.paid_date);
+  const futurePaid = rows.filter(t => t.status === "pago" && !!t.paid_date && t.paid_date > today);
+  const duplicateGroups = new Map<string, Txn[]>();
+  for (const t of rows) {
+    const key = JSON.stringify([t.kind, t.person?.trim().toLocaleLowerCase('pt-BR'), t.description.trim().toLocaleLowerCase('pt-BR'), t.competence_date, t.due_date, Math.round(t.gross_amount * 100), t.payment_method, t.installment_number]);
+    duplicateGroups.set(key, [...(duplicateGroups.get(key) ?? []), t]);
+  }
+  const duplicates = [...duplicateGroups.values()].filter(group => group.length > 1);
+  const oldSales = received.filter(t => t.competence_date < start);
+  const totalReceived = sum(received);
+  const totalExpenses = sum(expenses);
+  const result = Math.round((totalReceived - totalExpenses) * 100) / 100;
+  const groups = new Map<string, Txn[]>();
+  for (const t of rows) if (t.group_id) groups.set(t.group_id, [...(groups.get(t.group_id) ?? []), t]);
+  const mixed = [...groups.values()].filter(g => new Set(g.map(t => t.payment_method)).size > 1);
+  const composition = Object.entries(PAYMENT_LABELS).map(([key, label]) => {
+    const items = received.filter(t => t.payment_method === key);
+    const value = sum(items);
+    return { key, label, value, percent: totalReceived > 0 ? value / totalReceived * 100 : null, rows: items };
+  });
+  const history = nextMonths(monthKey(addMonths(start, -5)), 6).map(key => {
+    const range = monthRange(key);
+    const until = key === monthKey(today) ? today : range.end;
+    const paid = rows.filter(t => t.status === "pago" && within(t.paid_date, range.start, until) && t.paid_date! <= today);
+    const income = sum(paid.filter(t => t.kind === "entrada"));
+    const spending = sum(paid.filter(t => t.kind === "saida"));
+    return { month: key, sales: sum(rows.filter(t => t.kind === "entrada" && within(t.competence_date, range.start, until)), true), received: income, expenses: spending, result: Math.round((income-spending)*100)/100, recorded: rows.some(t => within(t.competence_date, range.start, until) || within(t.paid_date, range.start, until)) };
+  });
+  const projection = nextMonths(monthKey(addMonths(start, 1)), 24).map(key => {
+    const list = rows.filter(t => t.status === "pendente" && monthKey(t.due_date) === key);
+    const income = sum(list.filter(t => t.kind === "entrada"));
+    const spending = sum(list.filter(t => t.kind === "saida"));
+    return { month: key, received: income, expenses: spending, result: Math.round((income-spending)*100)/100, rows: list };
+  });
+  // Same-day elapsed comparison for the current month, not a full prior month.
+  const previousRange = monthRange(monthKey(addMonths(start, -1)));
+  const previousEnd = month === monthKey(today) ? `${previousRange.start.slice(0, 7)}-${String(Math.min(Number(today.slice(8)), Number(previousRange.end.slice(8)))).padStart(2, '0')}` : previousRange.end;
+  const previousReceived = rows.filter(t => t.kind === 'entrada' && t.status === 'pago' && within(t.paid_date, previousRange.start, previousEnd) && t.paid_date! <= today);
+  const prior = sum(previousReceived);
+  const previousHasBase = prior > 0;
+  return {
+    month, cutoff, sales: sum(sales, true), received: totalReceived, expenses: totalExpenses, result,
+    margin: cashMargin(result, totalReceived), oldSales: sum(oldSales), open: sum(open), overdue: sum(overdue),
+    scheduled: sum(scheduled), scheduledReceived: sum(scheduled.filter(t => t.status === 'pago' && !!t.paid_date && t.paid_date <= today)),
+    scheduledOpen: sum(scheduled.filter(t => t.status === 'pendente')),
+    comparison: { prior, percent: previousHasBase && month <= monthKey(today) ? (totalReceived-prior)/prior*100 : null, from: previousRange.start, to: previousEnd },
+    details: { sales, received, expenses, result: [...received, ...expenses], open, overdue, oldSales, mixed: mixed.flat(), missingDates, futurePaid, duplicates: duplicates.flat() },
+    duplicates, composition, history, projection,
+    collections: [...overdue].sort((a,b) => a.due_date.localeCompare(b.due_date) || b.net_amount-a.net_amount || a.id.localeCompare(b.id)),
+    mixedGroups: mixed.length, repeatedIds: input.length-rows.length,
+  };
+}

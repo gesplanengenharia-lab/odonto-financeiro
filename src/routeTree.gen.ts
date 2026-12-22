@@ -21,6 +21,7 @@ import { Route as AuthenticatedColaboradoresRouteImport } from './routes/_authen
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedContasRouteImport } from './routes/_authenticated/contas'
 import { Route as AuthenticatedInadimplentesRouteImport } from './routes/_authenticated/inadimplentes'
+import { Route as AuthenticatedInteligenciaRouteImport } from './routes/_authenticated/inteligencia'
 import { Route as AuthenticatedLancamentosRouteImport } from './routes/_authenticated/lancamentos'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedProvisaoRouteImport } from './routes/_authenticated/provisao'
@@ -90,6 +91,12 @@ const AuthenticatedInadimplentesRoute =
     path: '/inadimplentes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedInteligenciaRoute =
+  AuthenticatedInteligenciaRouteImport.update({
+    id: '/inteligencia',
+    path: '/inteligencia',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedLancamentosRoute =
   AuthenticatedLancamentosRouteImport.update({
     id: '/lancamentos',
@@ -134,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/contas': typeof AuthenticatedContasRoute
   '/inadimplentes': typeof AuthenticatedInadimplentesRoute
+  '/inteligencia': typeof AuthenticatedInteligenciaRoute
   '/lancamentos': typeof AuthenticatedLancamentosRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/provisao': typeof AuthenticatedProvisaoRoute
@@ -153,6 +161,7 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/contas': typeof AuthenticatedContasRoute
   '/inadimplentes': typeof AuthenticatedInadimplentesRoute
+  '/inteligencia': typeof AuthenticatedInteligenciaRoute
   '/lancamentos': typeof AuthenticatedLancamentosRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/provisao': typeof AuthenticatedProvisaoRoute
@@ -174,6 +183,7 @@ export interface FileRoutesById {
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/contas': typeof AuthenticatedContasRoute
   '/_authenticated/inadimplentes': typeof AuthenticatedInadimplentesRoute
+  '/_authenticated/inteligencia': typeof AuthenticatedInteligenciaRoute
   '/_authenticated/lancamentos': typeof AuthenticatedLancamentosRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/provisao': typeof AuthenticatedProvisaoRoute
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/contas'
     | '/inadimplentes'
+    | '/inteligencia'
     | '/lancamentos'
     | '/painel'
     | '/provisao'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/contas'
     | '/inadimplentes'
+    | '/inteligencia'
     | '/lancamentos'
     | '/painel'
     | '/provisao'
@@ -234,6 +246,7 @@ export interface FileRouteTypes {
     | '/_authenticated/configuracoes'
     | '/_authenticated/contas'
     | '/_authenticated/inadimplentes'
+    | '/_authenticated/inteligencia'
     | '/_authenticated/lancamentos'
     | '/_authenticated/painel'
     | '/_authenticated/provisao'
@@ -335,6 +348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInadimplentesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/inteligencia': {
+      id: '/_authenticated/inteligencia'
+      path: '/inteligencia'
+      fullPath: '/inteligencia'
+      preLoaderRoute: typeof AuthenticatedInteligenciaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/lancamentos': {
       id: '/_authenticated/lancamentos'
       path: '/lancamentos'
@@ -389,6 +409,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedContasRoute: typeof AuthenticatedContasRoute
   AuthenticatedInadimplentesRoute: typeof AuthenticatedInadimplentesRoute
+  AuthenticatedInteligenciaRoute: typeof AuthenticatedInteligenciaRoute
   AuthenticatedLancamentosRoute: typeof AuthenticatedLancamentosRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedProvisaoRoute: typeof AuthenticatedProvisaoRoute
@@ -406,6 +427,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedContasRoute: AuthenticatedContasRoute,
   AuthenticatedInadimplentesRoute: AuthenticatedInadimplentesRoute,
+  AuthenticatedInteligenciaRoute: AuthenticatedInteligenciaRoute,
   AuthenticatedLancamentosRoute: AuthenticatedLancamentosRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedProvisaoRoute: AuthenticatedProvisaoRoute,

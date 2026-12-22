@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
+  BrainCircuit,
   Calculator,
   Users,
   MessageCircle,
@@ -35,6 +36,7 @@ const NAV_GROUPS = [
     label: "Principal",
     items: [
       { to: "/painel", label: "Visão dos sócios", icon: LayoutDashboard },
+      { to: "/inteligencia", label: "Inteligência financeira", icon: BrainCircuit },
       { to: "/lancamentos", label: "Entradas e saídas", icon: ArrowLeftRight },
       { to: "/contas", label: "Pagar e receber", icon: CalendarClock },
       { to: "/colaboradores", label: "Equipe", icon: Users },

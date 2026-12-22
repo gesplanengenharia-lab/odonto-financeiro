@@ -1,0 +1,53 @@
+import {describe,it,expect} from 'vitest';
+import {financialIntelligence as analyze,type Txn} from './finance';
+import {reconcileLocal,parseLocalCSV} from './intelligence-reconciliation';
+import {deduplicateClinicorp} from './clinicorp-readonly.server';
+  const txn = (overrides: Partial<Txn> = {}): Txn => ({
+    id: "id",
+    kind: "entrada",
+    payment_method: "pix",
+    status: "pendente",
+    competence_date: "2026-10-01",
+    due_date: "2026-11-10",
+    paid_date: null,
+    gross_amount: 100,
+    fee_amount: 0,
+    net_amount: 100,
+    description: "Teste",
+    person: null,
+    category_id: null,
+    nature: null,
+    installment_number: 1,
+    installment_total: 1,
+    group_id: null,
+    notes: null,
+    ...overrides,
+  });
+const paid=txn({status:'pago',paid_date:'2026-11-12'});
+const check=(list:Txn[],month='2026-11')=>analyze(list,month,'2026-11-20');
+const reconcile=(amount:number)=>reconcileLocal([['12/11/2026',amount,'id']],{date:0,amount:1,reference:2,method:-1},[paid])[0];
+describe('Inteligência financeira',()=>{
+ it('distingue venda e baixa de outro mês',()=>{
+ expect(check([paid],'2026-10')).toMatchObject({sales:100,received:0});
+ expect(check([paid])).toMatchObject({sales:0,received:100,oldSales:100});
+ });
+ it('não soma IDs repetidos',()=>expect(check([paid,paid]).received).toBe(100));
+ it('não liquida por vencimento',()=>expect(check([txn()])).toMatchObject({overdue:100,open:100,received:0}));
+ it('revisa parciais',()=>expect(reconcile(40)?.status).toContain('parcial'));
+ it('revisa estornos',()=>expect(reconcile(-100)?.status).toContain('estorno'));
+ it('lê CSV brasileiro',()=>expect(parseLocalCSV('Data;Valor\n12/11/2026;100,00')[1]).toEqual(['12/11/2026','100,00']));
+ it('projeta 24 meses',()=>expect(check([txn({due_date:'2026-12-01'})]).projection[0]?.received).toBe(100));
+ it('deduplica versões',()=>{const record={externalId:'1',updatedAt:'2026-12-01',payload:{}};expect(deduplicateClinicorp([record,record])).toHaveLength(1)});
+});
+import {clinicorpTotals} from './clinicorp-readonly.server';
+it('consulta apenas totais mensais e não repassa campos extras',async()=>{
+ const env={CLINICORP_USER:'fake',CLINICORP_TOKEN:'fixture',CLINICORP_SUBSCRIBER_ID:'test',CLINICORP_BUSINESS_ID:'1'};
+ const paths:string[]=[];
+ const results=await clinicorpTotals('2026-11',env,async(url,options)=>{
+   paths.push(String(url));expect(options?.method).toBe('GET');
+   return Response.json({in:100,out:70,in_forecast:125,totalPaymentsAmount:90,totalDebitAmount:10,extra:'ignore'});
+ });
+ expect(paths).toHaveLength(2);expect(paths[0]).toContain('from=2026-11-01&to=2026-11-30');
+ expect(results).toEqual({month:'2026-11',income:100,expenses:70,forecast:125,payments:90,debit:10});
+ await expect(clinicorpTotals('2026-11',env,async()=>Response.json({}))).rejects.toThrow();
+});
