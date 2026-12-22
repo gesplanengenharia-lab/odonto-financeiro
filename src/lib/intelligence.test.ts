@@ -160,3 +160,20 @@ it("reconhece uma única unidade e bloqueia a consulta ambígua", async () => {
   ).rejects.toThrow("ID da clínica");
   expect(attempts).toBe(1);
 });
+it("distingue autenticação de falha de rede sem exibir conteúdo externo", async () => {
+  const env = { CLINICORP_USER: "api@demo", CLINICORP_TOKEN: "fixture" };
+  await expect(
+    clinicorpTotals(
+      "2026-11",
+      env,
+      async () => new Response("private", { status: 401 }),
+    ),
+  ).rejects.toThrow(/^business\/list · HTTP 401 · Confira o acesso da API\.$/);
+  await expect(
+    clinicorpTotals("2026-11", env, async () => {
+      throw Error("private");
+    }),
+  ).rejects.toThrow(
+    /^business\/list · Falha na comunicação com o Clinicorp\.$/,
+  );
+});

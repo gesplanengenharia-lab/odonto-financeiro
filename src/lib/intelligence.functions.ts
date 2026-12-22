@@ -12,7 +12,7 @@ export const getIntelligence = createServerFn({ method: "POST" })
     loadIntelligence(context.supabase, context.userId, data.month),
   );
 
-import { clinicorpTotals } from "./clinicorp-readonly.server";
+import { clinicorpTotals, ClinicorpIssue } from "./clinicorp-readonly.server";
 export const readClinicorp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
@@ -25,5 +25,16 @@ export const readClinicorp = createServerFn({ method: "POST" })
       .eq("user_id", context.userId);
     if (roles.error || !roles.data?.some((r) => r.role === "admin"))
       throw new Error("Acesso restrito à administração.");
-    return clinicorpTotals(data.month, process.env);
+    try {
+      return {
+        ok: true as const,
+        totals: await clinicorpTotals(data.month, process.env),
+      };
+    } catch (e) {
+      return {
+        ok: false as const,
+        issue:
+          e instanceof ClinicorpIssue ? e.message : "Falha de comunicação.",
+      };
+    }
   });

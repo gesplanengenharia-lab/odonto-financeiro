@@ -850,7 +850,7 @@ function ClinicorpPanel({ month, local }: { month: string; local: number }) {
     gcTime: 0,
     queryFn: () => load({ data: { month } }),
   });
-  const d = q.data;
+  const d = q.data?.ok ? q.data.totals : null;
   return (
     <div className="mt-4 space-y-4 text-sm">
       <p>
@@ -862,7 +862,9 @@ function ClinicorpPanel({ month, local }: { month: string; local: number }) {
           ? "Consultando…"
           : "Consultar " + formatMonth(month, true)}
       </Button>
-      {q.isError ? (
+      {!q.isFetching && q.data?.ok === false ? (
+        <p role="alert">Clinicorp · {q.data.issue}</p>
+      ) : q.isError ? (
         <p role="alert">
           Consulta indisponível. Verifique as credenciais e a unidade no
           servidor. Os totais locais continuam disponíveis.
