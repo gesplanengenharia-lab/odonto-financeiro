@@ -1543,3 +1543,20 @@ export function financialIntelligence(input: Txn[], month: string, today = today
     mixedGroups: mixed.length, repeatedIds: input.length-rows.length,
   };
 }
+
+// Valores informados pelo gestor. Não somar vendas integrais ao caixa.
+export function simulateMonth(values: number[]) {
+  const [sales=NaN,entry=NaN,prior=NaN,delays=NaN,expenses=NaN]=values;
+  if(values.length!==5||values.some(n=>!Number.isFinite(n)||n<0||n>1e10)||entry>100||delays>100) return null;
+  const upfront=Math.round(Math.round(sales*100)*entry/100);
+  const collectible=Math.round(Math.round(prior*100)*(100-delays)/100);
+  return {upfront:upfront/100,collectible:collectible/100,income:(upfront+collectible)/100,result:(upfront+collectible-Math.round(expenses*100))/100};
+}
+export function agingBuckets(overdue:Txn[],cutoff:string){
+ const bounds=[1,8,16,31,61];
+ return bounds.map((min,i)=>{
+ const max=bounds[i+1];const last=addDays(cutoff,-min);const first=max?addDays(cutoff,-max):null;
+ const rows=overdue.filter(r=>r.status==='pendente'&&r.kind==='entrada'&&r.due_date<=last&&(!first||r.due_date>first));
+ return {label:max?min+' a '+(max-1)+' dias':'61 dias ou mais',rows,total:rows.reduce((n,r)=>n+Math.round(r.net_amount*100),0)/100};
+ });
+}

@@ -1,19 +1,29 @@
-import { createServerFn } from '@tanstack/react-start';
-import { z } from 'zod';
-import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { loadIntelligence } from './intelligence.server';
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { loadIntelligence } from "./intelligence.server";
 
-export const getIntelligence = createServerFn({method:'POST'})
+export const getIntelligence = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)}))
-  .handler(({context,data}) => loadIntelligence(context.supabase,context.userId,data.month));
+  .inputValidator(
+    z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }),
+  )
+  .handler(({ context, data }) =>
+    loadIntelligence(context.supabase, context.userId, data.month),
+  );
 
-import {clinicorpTotals} from './clinicorp-readonly.server';
-export const readClinicorp = createServerFn({method:'POST'})
+import { clinicorpTotals } from "./clinicorp-readonly.server";
+export const readClinicorp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)}))
-  .handler(async ({context,data})=>{
-    const roles=await context.supabase.from('user_roles').select('role').eq('user_id',context.userId);
-    if(roles.error||!roles.data?.some(r=>r.role==='admin'))throw new Error('Acesso restrito à administração.');
-    return clinicorpTotals(data.month,process.env);
+  .inputValidator(
+    z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }),
+  )
+  .handler(async ({ context, data }) => {
+    const roles = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    if (roles.error || !roles.data?.some((r) => r.role === "admin"))
+      throw new Error("Acesso restrito à administração.");
+    return clinicorpTotals(data.month, process.env);
   });
