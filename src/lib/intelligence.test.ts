@@ -130,3 +130,33 @@ it("separa dias de atraso sem sobreposição", () => {
     agingBuckets([...rows, paid], "2026-11-20").map((b) => b.total),
   ).toEqual([200, 100, 100, 100, 100]);
 });
+
+it("reconhece uma única unidade e bloqueia a consulta ambígua", async () => {
+  const env = { CLINICORP_USER: "api@demo", CLINICORP_TOKEN: "fixture" };
+  let calls = 0;
+  const result = await clinicorpTotals("2026-11", env, async (url) => {
+    calls++;
+    const u = new URL(String(url));
+    expect(u.searchParams.get("subscriber_id")).toBe("demo");
+    if (u.pathname.endsWith("/business/list"))
+      return Response.json([{ id: 88 }]);
+    expect(u.searchParams.get("business_id")).toBe("88");
+    return Response.json({
+      in: 150,
+      out: 20,
+      in_forecast: 135,
+      totalPaymentsAmount: 152,
+      totalDebitAmount: 15,
+    });
+  });
+  expect(calls).toBe(3);
+  expect(result.income).toBe(150);
+  let attempts = 0;
+  await expect(
+    clinicorpTotals("2026-11", env, async () => {
+      attempts++;
+      return Response.json([{ id: 11 }, { id: 12 }]);
+    }),
+  ).rejects.toThrow("ID da clínica");
+  expect(attempts).toBe(1);
+});

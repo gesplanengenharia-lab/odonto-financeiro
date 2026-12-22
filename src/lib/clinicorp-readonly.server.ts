@@ -34,36 +34,55 @@ export async function clinicorpTotals(
   const {
     CLINICORP_USER: user,
     CLINICORP_TOKEN: token,
-    CLINICORP_SUBSCRIBER_ID: subscriber,
-    CLINICORP_BUSINESS_ID: business,
+    CLINICORP_SUBSCRIBER_ID: configuredSubscriber,
+    CLINICORP_BUSINESS_ID: configuredBusiness,
   } = env;
-  if (!user || !token || !subscriber || !business || !/^\d+$/.test(business))
-    throw new Error(
-      "Configure as credenciais e os IDs da unidade no servidor.",
-    );
+  if (!user || !token)
+    throw new Error("Configure as credenciais do Clinicorp no servidor.");
+  const subscriber = (configuredSubscriber || user.split("@").pop())?.trim();
+  if (!subscriber || !/^[a-zA-Z0-9_.-]+$/.test(subscriber))
+    throw new Error("Confira o identificador do assinante.");
   const { start: from, end: to } = monthRange(month);
-  const params = new URLSearchParams({
-    subscriber_id: subscriber,
-    business_id: business,
-    from,
-    to,
-  });
-  const read = async (path: "list_cash_flow" | "list_payments") => {
-    const response = await request(
-      "https://api.clinicorp.com/rest/v1/financial/" + path + "?" + params,
-      {
-        method: "GET",
-        headers: {
-          Authorization: "Basic " + btoa(user + ":" + token),
-          Accept: "application/json",
+  const get = async (
+    path: string,
+    query: Record<string, string>,
+  ): Promise<unknown> => {
+    try {
+      const response = await request(
+        "https://api.clinicorp.com/rest/v1/" +
+          path +
+          "?" +
+          new URLSearchParams(query),
+        {
+          method: "GET",
+          headers: {
+            Authorization: "Basic " + btoa(user + ":" + token),
+            Accept: "application/json",
+          },
+          redirect: "error",
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
         },
-        redirect: "error",
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000),
-      },
-    );
-    if (!response.ok) throw new Error("Consulta indisponível");
-    const data: unknown = await response.json();
+      );
+      if (!response.ok) throw new Error();
+      return await response.json();
+    } catch {
+      throw new Error("Não foi possível consultar o Clinicorp.");
+    }
+  };
+  let business = configuredBusiness;
+  if (!business) {
+    const list = await get("business/list", { subscriber_id: subscriber });
+    if (!Array.isArray(list) || list.length !== 1)
+      throw new Error(
+        "Defina o ID da clínica para consultar apenas uma unidade.",
+      );
+    business = String(list[0]?.id);
+  }
+  if (!/^[1-9]\d*$/.test(business)) throw new Error("Unidade inválida.");
+  const params = { subscriber_id: subscriber, business_id: business, from, to };
+  const read = async (path: "list_cash_flow" | "list_payments") => {
+    const data = await get("financial/" + path, params);
     const row = Array.isArray(data) && data.length === 1 ? data[0] : data;
     if (!row || typeof row !== "object" || Array.isArray(row) || "Error" in row)
       throw new Error("Resposta inesperada");
