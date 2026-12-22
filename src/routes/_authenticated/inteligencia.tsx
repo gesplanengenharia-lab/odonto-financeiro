@@ -854,8 +854,8 @@ function ClinicorpPanel({ month, local }: { month: string; local: number }) {
   return (
     <div className="mt-4 space-y-4 text-sm">
       <p>
-        Consulta automática a cada 15 minutos enquanto esta tela estiver aberta
-        e ativa. Os valores ficam separados dos lançamentos da Essencial.
+        Atualização do Clinicorp a cada 15 minutos enquanto esta tela estiver
+        aberta e ativa. Os valores ficam separados dos lançamentos da Essencial.
       </p>
       <Button disabled={q.isFetching} onClick={() => void q.refetch()}>
         {q.isFetching
@@ -866,8 +866,8 @@ function ClinicorpPanel({ month, local }: { month: string; local: number }) {
         <p role="alert">Clinicorp · {q.data.issue}</p>
       ) : q.isError ? (
         <p role="alert">
-          Consulta indisponível. Verifique as credenciais e a unidade no
-          servidor. Os totais locais continuam disponíveis.
+          Consulta indisponível. Falha na chamada ao servidor. Confira sua
+          sessão e tente novamente.
         </p>
       ) : d && !q.isFetching && d.month === month ? (
         <div className="space-y-2">
