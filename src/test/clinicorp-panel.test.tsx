@@ -23,6 +23,10 @@ vi.mock("@tanstack/react-query", () => ({
     data: {
       ok: state.live,
       report: state.report,
+      year:
+        state.report?.["captured_on"] === "2026-11-15"
+          ? [sign("2026-07-01"), state.report]
+          : [],
       available: [],
       issue: "HTTP 401",
       totals: {
@@ -75,4 +79,22 @@ it("o caixa da API substitui o histórico sem somar os valores", () => {
   render(<Panel />);
   expect(screen.getByText(/233,00/)).toBeTruthy();
   expect(screen.queryByText(/293,00/)).toBeNull();
+});
+it("separa períodos e preserva valores sem classificação", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  state.report = {
+    ...sign("2026-11-01"),
+    captured_on: "2026-11-15",
+    collected: 287.99,
+    income: 25.1,
+  };
+  render(<Panel />);
+  expect(screen.getByText(/2,01/)).toBeTruthy();
+  expect(screen.getByText(/45,10/)).toBeTruthy();
+  fireEvent.click(screen.getByText(/Nova ·/));
+  expect(screen.getByText(/1 de 5 meses/)).toBeTruthy();
+  expect(screen.getByText(/As saídas superaram/)).toBeTruthy();
+  fireEvent.click(screen.getByText(/Antiga ·/));
+  expect(screen.getByText(/1 de 7 meses/)).toBeTruthy();
+  expect(screen.queryByText(/As saídas superaram/)).toBeNull();
 });

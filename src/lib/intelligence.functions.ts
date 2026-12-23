@@ -23,6 +23,13 @@ export const readClinicorp = createServerFn({ method: "POST" })
       reports?.find((r) => r.period === data.month + "-01") ?? null;
     const history = {
       report,
+      year: (reports ?? [])
+        .filter(
+          (r) =>
+            r.period.slice(0, 4) === data.month.slice(0, 4) &&
+            r.unit_name === (report ?? reports?.[0])?.unit_name,
+        )
+        .reverse(),
       available: (reports ?? []).map((r) => r.period.slice(0, 7)),
       historyError: !!reportError,
     };

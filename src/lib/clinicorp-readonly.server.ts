@@ -46,6 +46,14 @@ export async function clinicorpTotals(
     throw new ClinicorpIssue(
       "O servidor não recebeu as duas credenciais do Clinicorp.",
     );
+  if (
+    user === token ||
+    user.includes(":") ||
+    [user, token].some((v) => /^[*•]+$|[\r\n]/.test(v))
+  )
+    throw new ClinicorpIssue(
+      "Confira os campos no cofre do projeto. Use Copiar usuário e Copiar token separadamente no Clinicorp.",
+    );
   const subscriber = (configuredSubscriber || user.split("@").pop())?.trim();
   if (!subscriber || !/^[a-zA-Z0-9_.-]+$/.test(subscriber))
     throw new ClinicorpIssue("Confira o identificador do assinante.");

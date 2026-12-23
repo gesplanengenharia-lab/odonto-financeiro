@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import type { Database } from "@/integrations/supabase/types";
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { readClinicorp } from "@/lib/intelligence.functions";
@@ -142,6 +143,7 @@ function Dashboard() {
         )}
         {report && (
           <p className="text-sm text-muted-foreground">
+            {partial(report) && <strong>Parcial · </strong>}
             {report.source} · {report.unit_name} · Conferido em{" "}
             {formatDate(report.captured_on)}.{" "}
             {live
@@ -161,7 +163,7 @@ function Dashboard() {
                 variant={month === m ? "default" : "outline"}
                 onClick={() => select(m)}
               >
-                {formatMonth(m, true)}
+                {formatMonth(m, false).slice(0, 3)} / {m.slice(2, 4)}
               </Button>
             ))}
           </div>
@@ -176,6 +178,14 @@ function Dashboard() {
           </p>
         </div>
       )}
+      {response?.year?.length ? (
+        <Annual
+          key={month.slice(0, 4)}
+          rows={response.year}
+          select={select}
+          month={month}
+        />
+      ) : null}
       {cash && result !== null && (
         <>
           <section
@@ -256,6 +266,13 @@ function Dashboard() {
                     }
                   />
                 </div>
+                {unclassified(report) > 0 && (
+                  <p className="rounded-xl bg-muted p-3 text-sm">
+                    Dos valores previstos,{" "}
+                    <strong>{formatBRL(unclassified(report))}</strong> ainda não
+                    constam como entrada ou inadimplência no relatório.
+                  </p>
+                )}
               </section>
             </>
           )}
@@ -355,6 +372,169 @@ function Forecast({ actual, month }: { actual: number; month: string }) {
           Preencha os cinco campos com valores positivos ou zero. Percentuais
           vão de 0 a 100.
         </p>
+      )}
+    </section>
+  );
+}
+
+type Report = Database["public"]["Tables"]["clinicorp_monthly_reports"]["Row"];
+const cents = (v: number) => Math.round(100 * v);
+const unclassified = (r: Report) =>
+  (cents(r.forecast) - cents(r.collected) - cents(r.overdue)) / 100;
+const partial = (r: Report) =>
+  r.captured_on.slice(0, 7) === r.period.slice(0, 7);
+function Annual({
+  rows,
+  month,
+  select,
+}: {
+  rows: Report[];
+  month: string;
+  select: (m: string) => void;
+}) {
+  const [phase, setPhase] = useState(0);
+  const year = month.slice(0, 4);
+  const subset = rows.filter(
+    (r) =>
+      !phase ||
+      (phase === 1 ? r.period < "2026-08-01" : r.period >= "2026-08-01"),
+  );
+  const sum = (key: "income" | "expenses" | "sales" | "overdue") =>
+    subset.reduce((n, r) => n + cents(r[key]), 0);
+  const result = sum("income") - sum("expenses");
+  const peak = Math.max(
+    1,
+    ...subset.map((r) => Math.abs(cents(r.income) - cents(r.expenses))),
+  );
+  return (
+    <section className="surface-card p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl">Acumulado de {year}</h2>
+        {year === "2026" && (
+          <div className="flex flex-wrap gap-2">
+            {["Ano", "Antiga · jan–jul", "Nova · ago–dez"].map((name, i) => (
+              <Button
+                key={name}
+                aria-pressed={phase === i}
+                size="sm"
+                variant={phase === i ? "default" : "outline"}
+                onClick={() => setPhase(i)}
+              >
+                {name}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
+      {!subset.length ? (
+        <p>Sem relatórios conferidos neste período.</p>
+      ) : (
+        <>
+          <p className="text-xs text-muted-foreground">
+            Histórico Clinicorp · {subset[0]?.unit_name} · {subset.length} de{" "}
+            {[12, 7, 5][phase]} meses disponíveis
+            {subset
+              .filter(partial)
+              .map((r) => " · Parcial até " + formatDate(r.captured_on))
+              .join("")}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric
+              label="Resultado acumulado"
+              value={formatBRL(result / 100)}
+              note={
+                result < 0
+                  ? "As saídas superaram as entradas"
+                  : "Entradas menos saídas"
+              }
+              featured
+            />
+            <Metric
+              label="Entradas acumuladas"
+              value={formatBRL(sum("income") / 100)}
+              note="Fluxo de caixa"
+            />
+            <Metric
+              label="Saídas acumuladas"
+              value={formatBRL(sum("expenses") / 100)}
+              note="Fluxo de caixa"
+            />
+            <Metric
+              label="Vendas acumuladas"
+              value={formatBRL(sum("sales") / 100)}
+              note="Total realizado no período"
+            />
+          </div>
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">
+              Comparar meses · caixa, vendas e inadimplência
+            </summary>
+            <div className="overflow-x-auto">
+              <table className="mt-3 w-full whitespace-nowrap text-right text-sm tabular-nums">
+                <thead>
+                  <tr>
+                    {[
+                      "Mês",
+                      "Vendas",
+                      "Entradas",
+                      "Saídas",
+                      "Inadimplência",
+                      "Resultado",
+                    ].map((x) => (
+                      <th key={x} className="p-2 font-medium">
+                        {x}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {subset.map((r) => {
+                    const m = r.period.slice(0, 7),
+                      net = cents(r.income) - cents(r.expenses);
+                    return (
+                      <tr
+                        key={m}
+                        className={month === m ? "bg-muted" : "border-t"}
+                      >
+                        <th className="p-2">
+                          <button
+                            className="cursor-pointer underline underline-offset-4"
+                            onClick={() => select(m)}
+                          >
+                            {formatMonth(m, false)}
+                            {partial(r) ? " · parcial" : ""}
+                          </button>
+                        </th>
+                        {[r.sales, r.income, r.expenses, r.overdue].map(
+                          (v, i) => (
+                            <td key={i} className="p-2">
+                              {formatBRL(v)}
+                            </td>
+                          ),
+                        )}
+                        <td className="p-2 font-semibold">
+                          {formatBRL(net / 100)}
+                          <div className="mt-1 h-1 rounded-full bg-muted-foreground/10">
+                            <div
+                              className={
+                                net < 0
+                                  ? "h-full rounded-full bg-rose-500"
+                                  : "h-full rounded-full bg-emerald-500"
+                              }
+                              style={{
+                                width: (Math.abs(net) * 100) / peak + "%",
+                              }}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
       )}
     </section>
   );
