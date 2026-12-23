@@ -1,5 +1,5 @@
 import { useFinancialMonth } from "@/hooks/use-financial-month";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { pageHead } from "@/lib/head";
@@ -17,6 +17,10 @@ export const Route = createFileRoute("/_authenticated/painel")({
       "Painel financeiro",
       "Faturamento, recebimentos, despesas, resultado e alertas do mês da clínica.",
     ),
+  beforeLoad: ({location}) => {
+    const month=new URLSearchParams(location.searchStr).get("month");
+    throw redirect({to:"/inteligencia", replace:true, search:month&&/^\d{4}-(0[1-9]|1[0-2])$/.test(month)?{month}:{}});
+  },
   component: Painel,
 });
 

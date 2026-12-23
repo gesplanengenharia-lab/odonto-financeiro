@@ -71,6 +71,10 @@ export async function clinicorpTotals(
           signal: AbortSignal.timeout(15000),
         },
       );
+      if (response.status === 401)
+        throw new ClinicorpIssue(
+          "O Clinicorp recusou o usuário ou o token da API (HTTP 401). Confira o par de credenciais em Gerenciar Assinatura → Acesso Externo e integrações.",
+        );
       if (!response.ok)
         throw new ClinicorpIssue(
           path +

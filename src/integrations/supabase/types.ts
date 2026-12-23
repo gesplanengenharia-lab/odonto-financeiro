@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      clinicorp_monthly_reports: {
+        Row: {period:string;captured_on:string;unit_name:string;source:string;income:number;expenses:number;sales:number;opportunities:number;converted:number;forecast:number;collected:number;overdue:number}
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       bank_reconciliations: {
         Row: {
           account_id: string

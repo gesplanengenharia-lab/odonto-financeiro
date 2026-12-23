@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   LayoutDashboard,
   BrainCircuit,
@@ -36,7 +36,12 @@ const NAV_GROUPS = [
     label: "Principal",
     items: [
       { to: "/painel", label: "Visão dos sócios", icon: LayoutDashboard },
-      { to: "/inteligencia", label: "Inteligência financeira", icon: BrainCircuit },
+      { to: "/inteligencia", label: "Clinicorp", icon: BrainCircuit },
+    ],
+  },
+  {
+    label: "Histórico local",
+    items: [
       { to: "/lancamentos", label: "Entradas e saídas", icon: ArrowLeftRight },
       { to: "/contas", label: "Pagar e receber", icon: CalendarClock },
       { to: "/colaboradores", label: "Equipe", icon: Users },
@@ -44,7 +49,7 @@ const NAV_GROUPS = [
     ],
   },
   {
-    label: "Mais ferramentas",
+    label: "Ferramentas locais",
     items: [
       { to: "/cartoes", label: "Cartões", icon: CreditCard },
       { to: "/boletos", label: "Boletos", icon: Receipt },
@@ -76,19 +81,7 @@ export function AppShell() {
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("pt-BR")
     .trim();
-  const userId = access?.user?.id;
-
-  // Patient receivables settle automatically on their due date (also scheduled daily on the server).
-  useEffect(() => {
-    if (!userId) return;
-    void supabase.rpc("auto_settle_due_entries").then(({ data }) => {
-      if (data && data > 0)
-        void Promise.all([
-          qc.invalidateQueries({ queryKey: ["txns"] }),
-          qc.invalidateQueries({ queryKey: ["treasury"] }),
-        ]);
-    });
-  }, [userId, qc]);
+  const clinicorpPage = location.pathname === "/inteligencia" || location.pathname === "/painel";
 
   async function signOut() {
     await qc.cancelQueries();
@@ -141,7 +134,7 @@ export function AppShell() {
   }
 
   const visibleItem = (to: string) =>
-    canUse(access, to.slice(1)) &&
+    to !== "/painel" && canUse(access, to.slice(1)) &&
     !(["/cartoes", "/boletos", "/inadimplentes"].includes(to) && canUse(access, "contas")) &&
     !(["/provisao", "/simulacao"].includes(to) && canUse(access, "relatorios"));
   const matchesSearch = (item: { to: string; label: string }) =>
@@ -180,15 +173,15 @@ export function AppShell() {
           Gestão financeira
         </p>
       </div>
-      <div className="px-4 pb-4">
+      {!clinicorpPage && <div className="px-4 pb-4">
         <LaunchDialog
           trigger={
             <Button className="w-full justify-center gap-2 bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90">
-              <Plus className="h-4 w-4" /> Novo lançamento
+              <Plus className="h-4 w-4" /> Novo lançamento local
             </Button>
           }
         />
-      </div>
+      </div>}
       <label className="relative mx-4 mb-5 block">
         <Search
           className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground"
@@ -235,7 +228,7 @@ export function AppShell() {
                 {group.label}
               </summary>
               <h2 className="mb-1.5 px-3 font-sans text-[10.5px] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/55">
-                {group.label === "Principal" ? "Financeiro" : "Ferramentas"}
+                {group.label === "Principal" ? "Visão dos sócios" : group.label}
               </h2>
               <ul className="space-y-0.5">
                 {items.map((item) => (
@@ -363,6 +356,7 @@ export function AppShell() {
         id="main-content"
         className="mx-auto w-full min-w-0 max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8 lg:px-10"
       >
+        {!clinicorpPage && !["/configuracoes","/analytics"].includes(location.pathname) && <aside className="mb-5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"><strong>Histórico local</strong> · Os dados e as alterações desta área ficam fora dos indicadores do Clinicorp.</aside>}
         {canUse(access, location.pathname.split("/").filter(Boolean)[0] ?? "painel") ? (
           <Outlet />
         ) : (

@@ -168,7 +168,7 @@ it("distingue autenticação de falha de rede sem exibir conteúdo externo", asy
       env,
       async () => new Response("private", { status: 401 }),
     ),
-  ).rejects.toThrow(/^business\/list · HTTP 401 · Confira o acesso da API\.$/);
+  ).rejects.toThrow(/^O Clinicorp recusou .*HTTP 401/);
   await expect(
     clinicorpTotals("2026-11", env, async () => {
       throw Error("private");
